@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Historial de precios</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --text:#1c1c1a; --muted:#6b6b66; --line:#e3e3de;
+          --s1:#2a6fdb; --s2:#d9480f; --s3:#2b8a3e; --down:#2b8a3e; --up:#c92a2a; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#151514; --card:#1f1f1d; --text:#ececea; --muted:#9a9a94; --line:#33332f;
+            --s1:#6ea0ff; --s2:#ff8a4c; --s3:#5ccf73; --down:#5ccf73; --up:#ff6b6b; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui, sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:1.5rem; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-bottom:20px; }
+  .tile, .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .tile .n { color:var(--muted); font-size:.85rem; }
+  .tile .p { font-size:1.6rem; font-weight:600; font-variant-numeric:tabular-nums; }
+  .tile .m { color:var(--muted); font-size:.85rem; }
+  .card { margin-bottom:20px; }
+  .chart { position:relative; height:320px; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:.9rem; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:500; }
+  .down { color:var(--down); } .up { color:var(--up); }
+  .scroll { overflow-x:auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Historial de precios de vuelos</h1>
+  <p class="sub" id="sub">Cargando…</p>
+  <div class="tiles" id="tiles"></div>
+  <div class="card"><div class="chart"><canvas id="grafica"></canvas></div></div>
+  <div class="card scroll"><table><thead><tr><th>Consulta</th><th>Ruta</th><th>Precio</th><th>Cambio</th><th>Aerolínea</th><th>Escalas</th></tr></thead><tbody id="filas"></tbody></table></div>
+</main>
+<script>
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt = n => "$" + Math.round(n).toLocaleString("es-MX");
+const fecha = s => new Date(s.replace("Z", ":00Z")).toLocaleString("es-MX", {dateStyle:"medium", timeStyle:"short"});
+
+function parseCSV(t) {
+  const [cab, ...ls] = t.trim().split("\n");
+  const k = cab.split(",");
+  return ls.filter(Boolean).map(l => Object.fromEntries(l.split(",").map((v, i) => [k[i], v])));
+}
+
+(async () => {
+  const [config, csv] = await Promise.all([
+    fetch("rutas.json", {cache:"no-store"}).then(r => r.json()),
+    fetch("historial.csv", {cache:"no-store"}).then(r => r.ok ? r.text() : "")
+  ]);
+  const filas = csv ? parseCSV(csv) : [];
+  const nombre = Object.fromEntries(config.rutas.map(r => [r.id, r.nombre]));
+  const colores = [css("--s1"), css("--s2"), css("--s3")];
+  document.getElementById("sub").textContent = filas.length
+    ? `${filas.length} consultas · última: ${fecha(filas.at(-1).fecha_consulta)} · precios en ${config.moneda}`
+    : "Aún no hay consultas. La primera aparecerá en unas horas.";
+
+  const tiles = document.getElementById("tiles");
+  const datasets = config.rutas.map((r, i) => {
+    const d = filas.filter(f => f.ruta === r.id);
+    if (d.length) {
+      const ps = d.map(f => +f.precio), ult = ps.at(-1), min = Math.min(...ps);
+      tiles.insertAdjacentHTML("beforeend",
+        `<div class="tile"><div class="n">${r.nombre}</div><div class="p">${fmt(ult)}</div>
+         <div class="m">Mínimo visto ${fmt(min)} · meta ${fmt(r.precio_meta)}</div></div>`);
+    }
+    return { label: r.nombre, data: d.map(f => ({x: new Date(f.fecha_consulta.replace("Z", ":00Z")), y: +f.precio})),
+             borderColor: colores[i % 3], backgroundColor: colores[i % 3], borderWidth: 2, pointRadius: 2, stepped: true };
+  });
+
+  new Chart(document.getElementById("grafica"), {
+    type: "line", data: { datasets },
+    options: { maintainAspectRatio:false, interaction:{mode:"nearest", intersect:false},
+      scales: { x:{type:"linear", ticks:{color:css("--muted"), callback:v => new Date(v).toLocaleDateString("es-MX",{day:"numeric",month:"short"})}, grid:{color:css("--line")}},
+                y:{ticks:{color:css("--muted"), callback:fmt}, grid:{color:css("--line")}} },
+      plugins: { legend:{labels:{color:css("--text")}},
+                 tooltip:{callbacks:{title:i => new Date(i[0].parsed.x).toLocaleString("es-MX"), label:c => `${c.dataset.label}: ${fmt(c.parsed.y)}`}} } }
+  });
+
+  const ultimo = {};
+  const html = filas.map(f => {
+    const prev = ultimo[f.ruta]; ultimo[f.ruta] = +f.precio;
+    const dif = prev === undefined ? "" : +f.precio - prev;
+    const c = dif === "" || dif === 0 ? "—" : `<span class="${dif < 0 ? "down" : "up"}">${dif < 0 ? "▼" : "▲"} ${fmt(Math.abs(dif))}</span>`;
+    return `<tr><td>${fecha(f.fecha_consulta)}</td><td>${nombre[f.ruta] || f.ruta}</td><td>${fmt(f.precio)}</td><td>${c}</td><td>${f.aerolinea}</td><td>${f.escalas}</td></tr>`;
+  }).reverse().join("");
+  document.getElementById("filas").innerHTML = html;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "moneda": "MXN",
+  "correo_destino_env": "ALERTA_CORREO",
+  "rutas": [
+    {
+      "id": "mex-bcn-ida",
+      "nombre": "Solo ida CDMX → Barcelona",
+      "tramos": [{"de": "MEX", "a": "BCN", "fecha": "2027-06-05"}],
+      "precio_meta": 12000
+    },
+    {
+      "id": "mex-bcn-lis-mex",
+      "nombre": "CDMX → Barcelona, regreso Lisboa → CDMX",
+      "tramos": [
+        {"de": "MEX", "a": "BCN", "fecha": "2027-06-05"},
+        {"de": "LIS", "a": "MEX", "fecha": "2027-06-18"}
+      ],
+      "precio_meta": 20000
+    },
+    {
+      "id": "mex-bcn-ath-mex",
+      "nombre": "CDMX → Barcelona, regreso Atenas → CDMX",
+      "tramos": [
+        {"de": "MEX", "a": "BCN", "fecha": "2027-06-05"},
+        {"de": "ATH", "a": "MEX", "fecha": "2027-06-18"}
+      ],
+      "precio_meta": 20000
+    }
+  ]
+}
