@@ -2,7 +2,12 @@ name: Consultar precios
 on:
   schedule:
     - cron: "17 9,21 * * *"  # ~3 a.m. y ~3 p.m. hora CDMX (UTC-6). Minuto 17: GitHub retrasa o salta más las tareas en punto.
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      solo_probar_correo:
+        description: "Solo enviar un correo de prueba (no consulta precios)"
+        type: boolean
+        default: false
 concurrency:
   group: consultar-precios   # nunca dos consultas a la vez
   cancel-in-progress: false
@@ -15,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: python -u colector.py
+      - run: python -u colector.py ${{ inputs.solo_probar_correo && '--probar-correo' || '' }}
         env:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
           SMTP_USER: ${{ secrets.SMTP_USER }}

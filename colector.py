@@ -55,7 +55,7 @@ def enviar_correo(asunto, cuerpo):
     m = EmailMessage()
     m["Subject"], m["From"], m["To"] = asunto, usuario, destino
     m.set_content(cuerpo)
-    clave = clave.replace(" ", "")  # Google muestra la contraseña de aplicación con espacios
+    clave = "".join(clave.split())  # quita espacios y saltos de línea que se cuelan al pegar
     try:
         with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as s:
             s.starttls()
@@ -107,4 +107,7 @@ def main():
 
 
 if __name__ == "__main__":
+    if "--probar-correo" in sys.argv:
+        enviar_correo("✈️ Prueba del rastreador de vuelos", "Si te llegó este correo, las alertas funcionan.")
+        sys.exit(1 if FALLO_CORREO else 0)
     main()
