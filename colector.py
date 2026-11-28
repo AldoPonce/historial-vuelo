@@ -108,6 +108,10 @@ def main():
 
 if __name__ == "__main__":
     if "--probar-correo" in sys.argv:
+        u, c = os.environ.get("SMTP_USER", ""), "".join(os.environ.get("SMTP_PASS", "").split())
+        # Diagnóstico sin revelar valores: formato del usuario y largo de la contraseña (las de aplicación tienen 16 letras)
+        print(f"SMTP_USER parece correo: {'@' in u and u.strip().endswith(('gmail.com','googlemail.com'))}; "
+              f"SMTP_PASS: {len(c)} caracteres, solo letras: {c.isalpha()}")
         enviar_correo("✈️ Prueba del rastreador de vuelos", "Si te llegó este correo, las alertas funcionan.")
         sys.exit(1 if FALLO_CORREO else 0)
     main()
