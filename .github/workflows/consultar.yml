@@ -1,7 +1,7 @@
 name: Consultar precios
 on:
   schedule:
-    - cron: "0 9,21 * * *"   # 3 a.m. y 3 p.m. hora de CDMX (UTC-6): sirve para probar el "mito de la madrugada"
+    - cron: "17 9,21 * * *"  # ~3 a.m. y ~3 p.m. hora CDMX (UTC-6). Minuto 17: GitHub retrasa o salta más las tareas en punto.
   workflow_dispatch: {}
 concurrency:
   group: consultar-precios   # nunca dos consultas a la vez
@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: python colector.py
+      - run: python -u colector.py
         env:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
           SMTP_USER: ${{ secrets.SMTP_USER }}

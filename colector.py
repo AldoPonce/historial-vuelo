@@ -12,6 +12,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).parent
 HISTORIAL = RAIZ / "docs" / "historial.csv"  # GitHub Pages publica la carpeta docs/
+FALLO_CORREO = False
 CAMPOS = ["fecha_consulta", "ruta", "precio", "aerolinea", "escalas", "duracion_min"]
 
 
@@ -54,9 +55,17 @@ def enviar_correo(asunto, cuerpo):
     m = EmailMessage()
     m["Subject"], m["From"], m["To"] = asunto, usuario, destino
     m.set_content(cuerpo)
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as s:
-        s.login(usuario, clave)
-        s.send_message(m)
+    clave = clave.replace(" ", "")  # Google muestra la contraseña de aplicación con espacios
+    try:
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as s:
+            s.starttls()
+            s.login(usuario.strip(), clave)
+            s.send_message(m)
+        print("Alerta enviada:", asunto)
+    except Exception as e:  # un correo fallido nunca debe impedir guardar los precios
+        print(f"No se pudo enviar el correo ({type(e).__name__}: {e})", file=sys.stderr)
+        global FALLO_CORREO
+        FALLO_CORREO = True
 
 
 def main():
@@ -93,6 +102,8 @@ def main():
         if nuevo_archivo:
             w.writeheader()
         w.writerows(nuevas)
+    if FALLO_CORREO:
+        print("::warning::Los precios se guardaron, pero la alerta por correo falló. Revisa SMTP_USER y SMTP_PASS.")
 
 
 if __name__ == "__main__":
