@@ -5,3 +5,6 @@ fecha_consulta,ruta,precio,aerolinea,escalas,duracion_min
 2026-11-28T15:25Z,mex-bcn-ida,10585,American / British Airways,2,1175
 2026-11-28T15:25Z,mex-bcn-lis-mex,18709,Iberia,1,780
 2026-11-28T15:25Z,mex-bcn-ath-mex,17797,Iberia,1,780
+2026-11-29T02:04Z,mex-bcn-ida,10585,American / British Airways,2,1175
+2026-11-29T02:04Z,mex-bcn-lis-mex,18709,Iberia,1,780
+2026-11-29T02:04Z,mex-bcn-ath-mex,17797,Iberia,1,780
