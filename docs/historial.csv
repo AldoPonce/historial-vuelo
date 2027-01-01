@@ -162,3 +162,6 @@ fecha_consulta,ruta,precio,aerolinea,escalas,duracion_min
 2027-01-01T01:54Z,mex-bcn-ida,12121,Iberia,1,785
 2027-01-01T01:54Z,mex-bcn-lis-mex,21489,Iberia,1,785
 2027-01-01T01:54Z,mex-bcn-ath-mex,20917,Lufthansa,1,935
+2027-01-01T17:23Z,mex-bcn-ida,12209,Iberia,1,785
+2027-01-01T17:23Z,mex-bcn-lis-mex,21629,Iberia,1,785
+2027-01-01T17:23Z,mex-bcn-ath-mex,20984,Lufthansa,1,935
